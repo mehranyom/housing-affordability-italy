@@ -10,6 +10,8 @@ incomes of all taxpayers and, separately, with the wages of employees.
 > Course project for *Coding for Data Science and Data Management*
 > (Università degli Studi di Milano, 2026/27).
 
+**Live app:** [housing-affordability-italy.streamlit.app](https://housing-affordability-italy.streamlit.app/)
+
 ## Research questions
 
 1. **Price-to-income:** how many years of average income are needed to buy a 70 m²
@@ -51,7 +53,7 @@ The OMI data cannot be downloaded by code because it requires a personal login.
    ⚠️ Each request can be downloaded **only once** and expires 7 days after processing.
 7. Rename the downloaded ZIPs to `omi_2014_2.zip` and `omi_2024_2.zip` (the original
    names contain your codice fiscale) and put them in `data/raw/omi/`. The
-   notebook extracts them automatically.
+   build script extracts them automatically.
 
 ### Notes on the MEF income data
 
@@ -88,8 +90,8 @@ Findings from the exploration notebook
 - The **last row of the 2024 file** has code `0` and all fields set to 0: it contains
   taxpayers not assigned to any comune. Only rows with a 6-digit ISTAT code are kept.
 - **Mappano** (`001316`) was created in 2013 but became operational only in 2017:
-  its 2014 row covers only 12 taxpayers (5,460 in 2024), so it is excluded from the
-  2014 → 2024 comparisons.
+  its 2014 row covers only 12 taxpayers (5,460 in 2024), so its 2014 → 2024 wage
+  change is not meaningful.
 - **Building income** (*reddito da fabbricati*) mostly measures **home ownership**
   (the cadastral income of the main home is declared and then deducted), not rents:
   most rents are taxed with the flat *cedolare secca* outside IRPEF. Its share of
@@ -189,8 +191,7 @@ Findings from [`notebooks/02_explore_omi.ipynb`](notebooks/02_explore_omi.ipynb)
 
 ### Notes on the ISTAT and ECB data
 
-Findings from [`notebooks/03_explore_istat.ipynb`](notebooks/03_explore_istat.ipynb)
-*(counts to be filled in after running on the real data)*:
+Findings from [`notebooks/03_explore_istat.ipynb`](notebooks/03_explore_istat.ipynb):
 
 - **ISTAT list:** the Excel column names are long and some contain line breaks, so the
   notebook finds each column by a piece of its name. Codes are read as text (`dtype=str`).
@@ -199,11 +200,11 @@ Findings from [`notebooks/03_explore_istat.ipynb`](notebooks/03_explore_istat.ip
 - **Code matching and mergers (*fusioni*):** Italy had about 8,050 comuni in 2014 and about
   7,900 in 2025. Merged comuni get a new code and the old codes disappear, so some 2014
   codes are not in the 2025 list. Decision: compare 2014 and 2024 only for comuni with the
-  same code in both years (plus the ±50% size filter).
+  same code in both years.
 - **Boundaries:** shapefile `Com01012025_g_WGS84.shp`, join column `PRO_COM_T` (code as
   text). The coordinate system is **EPSG:32632** (UTM 32N), in **metres**, so distances
-  are measured directly. Distances from Milan use comune centroids and a
-  `scipy.spatial.cKDTree`.
+  are measured directly. Distances from Milan use comune centroids and Pythagoras
+  with numpy (`np.hypot`).
 - **Mortgage rate (ECB):** the composite cost of borrowing on new home loans in Italy.
   Yearly averages are used for 2014 and 2024. The decade had record-low rates around
   2020–2021, followed by a sharp rise in 2022–2023.
@@ -233,7 +234,7 @@ Findings from [`notebooks/03_explore_istat.ipynb`](notebooks/03_explore_istat.ip
 | Salary needed | the gross wage at which the mortgage is 33% of the monthly wage | What you must earn to get the loan |
 | Down payment | 20% of the price | The savings a buyer needs |
 | Gini coefficient | 1 − Σ (X_k − X_k−1)(Y_k + Y_k−1) on the MEF income brackets | Income inequality in the comune (a lower bound: brackets hide inequality inside them) |
-| Distance from Milan | distance between comune centroids (scipy k-d tree, metres) | How far Milan's price rise spread |
+| Distance from Milan | distance between comune centroids (numpy, metres → km) | How far Milan's price rise spread |
 
 ### Key choices
 
@@ -243,7 +244,7 @@ Findings from [`notebooks/03_explore_istat.ipynb`](notebooks/03_explore_istat.ip
 | Property type | *Abitazioni civili* in *NORMALE* condition | Ordinary homes, not luxury or run-down properties |
 | Flat size | 70 m² (adjustable in the app) | A typical flat for a small family |
 | Income | Average taxable income per taxpayer; average employee wage as a second measure | Complete in both years; the wage matches "years of salary" |
-| Statistics | Spearman correlation, Wilcoxon and Kruskal-Wallis tests; log-log regression (`linregress`) for the price-to-wage elasticity | The data is skewed, so non-parametric methods fit better |
+| Statistics | Spearman correlation and Kruskal-Wallis test; log-log regression (`linregress`) for the price-to-wage elasticity | The data is skewed, so non-parametric methods fit better |
 | Small comuni | Rankings only for comuni with at least 1,000 taxpayers | Averages of tiny villages are unstable |
 
 ### Limitations
@@ -264,7 +265,9 @@ Findings from [`notebooks/03_explore_istat.ipynb`](notebooks/03_explore_istat.ip
 
 ## The app
 
-`streamlit run app.py` opens four pages. Every number in a sentence is computed from
+The app is online at
+[housing-affordability-italy.streamlit.app](https://housing-affordability-italy.streamlit.app/)
+(Streamlit Community Cloud), or runs locally with `streamlit run app.py`. It has four pages. Every number in a sentence is computed from
 the data, and every calculation and chart is imported from the `affordability`
 package (nothing is copied from the notebooks).
 
@@ -282,7 +285,7 @@ macro-areas; every page follows it.
 
 | Library | Used for |
 |---------|----------|
-| `requests` | downloading the MEF and ISTAT files |
+| `requests` | downloading the MEF, ISTAT and ECB files |
 | `pandas` | loading, cleaning, merging and reshaping the tables |
 | `numpy` | vectorised calculations (ratios, mortgage formula, growth rates) |
 | `scipy` | statistical tests and correlations |
@@ -299,7 +302,7 @@ Exact versions are listed in [`requirements.txt`](requirements.txt).
 1. Clone the repository and enter the folder:
 
    ```bash
-   git clone https://github.com/<your-user>/housing-affordability-italy.git
+   git clone https://github.com/mehranyom/housing-affordability-italy.git
    cd housing-affordability-italy
    ```
 
@@ -337,10 +340,10 @@ housing-affordability-italy/
 │   ├── inequality.py               # income types, brackets, Lorenz curve, Gini (from notebook 01)
 │   ├── cleaning.py                 # codes, prices per comune, changes, incomes, merge
 │   ├── metrics.py                  # years of pay, mortgage share, salary needed, down payment, distance
-│   ├── stats.py                    # elasticity, Spearman, Wilcoxon, Kruskal-Wallis
+│   ├── stats.py                    # elasticity, Spearman, Kruskal-Wallis, quintile medians
 │   └── plots.py                    # every chart of the app (many moved from the notebooks)
-├── data/                           # not committed (see .gitignore)
-│   ├── raw/                        # downloaded files: mef/, omi/, istat/, ecb/
+├── data/
+│   ├── raw/                        # downloaded files: mef/, omi/, istat/, ecb/ (not committed)
 │   └── processed/                  # comuni_panel.csv, comuni_changes.csv, omi_zones.csv,
 │                                   #   income_mix.csv, mortgage_rates.csv
 ├── notebooks/
