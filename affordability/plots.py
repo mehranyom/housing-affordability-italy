@@ -83,68 +83,6 @@ def plot_wage_price(ax, data, title=None, threshold_years=10, label_cities=BIG_C
     return ax
 
 
-def plot_change_histogram(ax, change_pct, inflation=None, clip=(-60, 100)):
-    """
-    Histogram of price changes per comune, with 0 and inflation marked.
-
-    Parameters
-    ----------
-    ax : matplotlib.axes.Axes
-        Where to draw.
-    change_pct : pandas.Series
-        Change in percent, one value per comune.
-    inflation : float, optional
-        Inflation over the same period, as a fraction (e.g. 0.224).
-    clip : tuple, optional
-        Extreme values are put in the first/last bin.
-
-    Returns
-    -------
-    matplotlib.axes.Axes
-    """
-    ax.hist(change_pct.dropna().clip(*clip), bins=80, color=BLUE, edgecolor="white")
-    ax.axvline(0, color="black", linewidth=1)
-    if inflation is not None:
-        ax.axvline(inflation * 100, color=RED, linestyle="--",
-                   label=f"Inflation (HICP): {inflation:.0%}")
-        ax.legend(frameon=False)
-    ax.set_xlabel(f"Change in price per m² (%, nominal, clipped at {clip[0]}/+{clip[1]})")
-    ax.set_ylabel("Number of comuni")
-    _clean_axes(ax)
-    return ax
-
-
-def plot_group_bars(ax, values, fmt="%+.1f%%", xlabel=""):
-    """
-    Horizontal bars, one per group (e.g. median change per region), value written.
-
-    Red bars are negative, blue positive, grey exactly 0 (labelled, so a 0 is not
-    mistaken for a missing group).
-
-    Parameters
-    ----------
-    ax : matplotlib.axes.Axes
-        Where to draw.
-    values : pandas.Series
-        Index = group names, values = numbers.
-    fmt : str, optional
-        Format of the labels.
-    xlabel : str, optional
-        Label of the x axis.
-
-    Returns
-    -------
-    matplotlib.axes.Axes
-    """
-    values = values.sort_values()
-    colors = [RED if v < 0 else BLUE if v > 0 else GREY for v in values]
-    bars = ax.barh(values.index, values.to_numpy(), color=colors)
-    ax.bar_label(bars, fmt=fmt, padding=3, fontsize=8)
-    ax.margins(x=0.15)
-    ax.axvline(0, color="black", linewidth=1)
-    ax.set_xlabel(xlabel)
-    _clean_axes(ax)
-    return ax
 
 
 def plot_quintile_bars(ax, quintiles, first="buy_change_pct", second="rent_change_pct",
