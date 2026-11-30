@@ -7,21 +7,20 @@ to buy a typical flat, how this changed between 2014 and 2024, and **whether hom
 are priced for the people who work there**. It compares house prices with the
 incomes of all taxpayers and, separately, with the wages of employees.
 
-> 🚧 **Work in progress.** This is a course project for *Coding for Data Science and
-> Data Management* (Università degli Studi di Milano, 2026/27). Sections marked
-> *(planned)* are not implemented yet.
+> Course project for *Coding for Data Science and Data Management*
+> (Università degli Studi di Milano, 2026/27).
 
 ## Research questions
 
 1. **Price-to-income:** how many years of average income are needed to buy a 70 m²
    flat in each comune?
-2. **Change over time:** where did house prices grow faster than incomes between
-   2014 and 2024?
-3. **Worker affordability gap:** how much less affordable is housing for employees
+2. **2014 vs 2024:** where did house prices grow faster than incomes between the two
+   years? (Two points in time, compared before/after: not a yearly trend.)
+3. **Worker affordability gap:** is housing more or less affordable for employees
    than the average income suggests, and is the gap linked to the local economy
-   (share of pensioners, property owners, high earners)?
+   (share of pensioners, of owners of buildings (mostly homeowners), of high earners)?
 4. **Mortgage and rent:** what share of a monthly salary goes to a mortgage
-   instalment or to rent? *(planned)*
+   instalment, and how do rents compare with prices?
 
 ## Data sources
 
@@ -60,8 +59,11 @@ Findings from the exploration notebook
 ([`notebooks/01_explore_mef.ipynb`](notebooks/01_explore_mef.ipynb)):
 
 - **One row = one comune in one tax year.** 8,049 comuni in 2014, 7,897 in 2024:
-  152 fewer, because small comuni merged in the meantime. Their codes are harmonised
-  to the 2025 codes *(planned, Week 3)*.
+  152 fewer, because small comuni merged in the meantime. **Choice:** codes are not
+  converted to the 2025 comuni. Each year keeps its own codes (so a comune merged
+  after 2014 still meets its 2014 incomes), and the 2014 → 2024 change is computed
+  only for comuni and zones with the same code in both years. Merged comuni are
+  therefore left out of the change, but not out of the 2014 picture.
 - The year used is the **tax year** (*anno d'imposta*): "2025 a.i. 2024" contains
   incomes earned in 2024.
 - Most variables come in pairs: **Frequenza** = number of taxpayers with that income,
@@ -217,7 +219,7 @@ Findings from [`notebooks/03_explore_istat.ipynb`](notebooks/03_explore_istat.ip
 
 ## Method
 
-### Main measures *(planned)*
+### Main measures
 
 | Measure | Formula | Meaning |
 |---------|---------|---------|
@@ -225,8 +227,13 @@ Findings from [`notebooks/03_explore_istat.ipynb`](notebooks/03_explore_istat.ip
 | Price-to-wage ratio | (price per m² × 70) / average employee wage | The same, for a salaried worker |
 | Worker affordability gap | price-to-wage / price-to-income | How much worse it is for employees than the average suggests |
 | Mortgage payment share | monthly instalment on 80% of the price, 25 years / monthly wage | Above 30–35% is considered unaffordable by banks |
-| Price vs income growth | compound yearly growth 2014 → 2024 | Where homes became harder to buy |
-| Rent burden | (rent per m² × 70 × 12) / income | Share of income spent on rent |
+| Price change | median change of the same OMI zones, 2014 → 2024, nominal and real (HICP) | Where homes became more or less expensive |
+| Rental yield | (rent per m² × 12) / price per m² | How rents compare with prices |
+| Rent share | monthly rent of the flat / monthly wage | The burden for people who rent |
+| Salary needed | the gross wage at which the mortgage is 33% of the monthly wage | What you must earn to get the loan |
+| Down payment | 20% of the price | The savings a buyer needs |
+| Gini coefficient | 1 − Σ (X_k − X_k−1)(Y_k + Y_k−1) on the MEF income brackets | Income inequality in the comune (a lower bound: brackets hide inequality inside them) |
+| Distance from Milan | distance between comune centroids (scipy k-d tree, metres) | How far Milan's price rise spread |
 
 ### Key choices
 
@@ -236,7 +243,7 @@ Findings from [`notebooks/03_explore_istat.ipynb`](notebooks/03_explore_istat.ip
 | Property type | *Abitazioni civili* in *NORMALE* condition | Ordinary homes, not luxury or run-down properties |
 | Flat size | 70 m² (adjustable in the app) | A typical flat for a small family |
 | Income | Average taxable income per taxpayer; average employee wage as a second measure | Complete in both years; the wage matches "years of salary" |
-| Statistics | Spearman correlation, Kruskal-Wallis test | The data is skewed, so non-parametric methods fit better |
+| Statistics | Spearman correlation, Wilcoxon and Kruskal-Wallis tests; log-log regression (`linregress`) for the price-to-wage elasticity | The data is skewed, so non-parametric methods fit better |
 | Small comuni | Rankings only for comuni with at least 1,000 taxpayers | Averages of tiny villages are unstable |
 
 ### Limitations
@@ -249,8 +256,27 @@ Findings from [`notebooks/03_explore_istat.ipynb`](notebooks/03_explore_istat.ip
 - All values are **nominal** euros. Comparing prices and incomes of the same year
   is not affected by inflation; changes over time are also shown in **real** terms,
   deflated with the HICP.
+- Only **two years** (2014 and 2024) are compared: the result is a before/after
+  comparison, not a trend. A middle year can be added in `config.py`
+  (`INCOME_YEARS`, `OMI_SEMESTERS`) with one more OMI file.
 - Results describe **comuni**, not individual people, and correlations do not
   imply causation.
+
+## The app
+
+`streamlit run app.py` opens four pages. Every number in a sentence is computed from
+the data, and every calculation and chart is imported from the `affordability`
+package (nothing is copied from the notebooks).
+
+| Page | What it shows |
+|------|---------------|
+| **The story** | A guess to start ("how many years for 70 m² in Milan?"), how to read the data, then four chapters: Italy got more affordable; Milan is the exception and it spreads (mortgage rates, centre vs periphery, distance from Milan, inequality); two kinds of unaffordable (job magnets and tourist towns); renters do not get the good news. *Giulia*, an employee with Milan's average wage, follows the reader through every chapter. |
+| **Where can I afford a home?** | Enter a salary: where a bank would lend enough, the salary needed for a chosen comune, mortgage vs rent vs down payment, and a map. |
+| **My comune** | A report card for any comune: years of wage, change since 2014, mortgage and rent, who lives there (income types and brackets compared with Italy), inequality, and a mortgage calculator. |
+| **Method & caveats** | Sources, how prices and zones are handled, the statistical tests and the limitations. |
+
+The sidebar sets the year, the flat size, the minimum number of taxpayers and the
+macro-areas; every page follows it.
 
 ## Libraries
 
@@ -260,10 +286,11 @@ Findings from [`notebooks/03_explore_istat.ipynb`](notebooks/03_explore_istat.ip
 | `pandas` | loading, cleaning, merging and reshaping the tables |
 | `numpy` | vectorised calculations (ratios, mortgage formula, growth rates) |
 | `scipy` | statistical tests and correlations |
-| `matplotlib`, `seaborn` | charts |
+| `matplotlib` | charts |
 | `geopandas` | reading the boundaries and drawing maps |
 | `openpyxl` | reading the ISTAT Excel file |
-| `streamlit` | the interactive web app *(planned)* |
+| `streamlit` | the interactive web app |
+| `pytest` | the tests in `tests/` |
 | `jupyterlab` | the notebooks |
 
 Exact versions are listed in [`requirements.txt`](requirements.txt).
@@ -291,12 +318,11 @@ Exact versions are listed in [`requirements.txt`](requirements.txt).
 
 ## Run
 
-*(planned)*
-
 ```bash
 python scripts/build_dataset.py      # download, clean and merge the data
 streamlit run app.py                 # start the web app
 jupyter lab                          # open the notebooks
+python -m pytest                     # run the tests
 ```
 
 ## Project structure
@@ -304,16 +330,30 @@ jupyter lab                          # open the notebooks
 ```
 housing-affordability-italy/
 ├── affordability/                  # the Python package (no Streamlit code here)
-│   └── __init__.py
+│   ├── config.py                   # folders, URLs, years, analysis choices
+│   ├── errors.py                   # DataLoadError
+│   ├── io_common.py                # cached download, file checks
+│   ├── io_mef.py, io_omi.py        # load MEF incomes and OMI prices
+│   ├── io_geo.py, io_ecb.py        # ISTAT list and boundaries; ECB rates and HICP
+│   ├── io_processed.py             # read the final tables
+│   ├── inequality.py               # income types, brackets, Lorenz curve, Gini (from notebook 01)
+│   ├── cleaning.py                 # codes, prices per comune, changes, incomes, merge
+│   ├── metrics.py                  # years of pay, mortgage share, salary needed, down payment, distance
+│   ├── stats.py                    # elasticity, Spearman, Wilcoxon, Kruskal-Wallis
+│   └── plots.py                    # every chart of the app (many moved from the notebooks)
 ├── data/                           # not committed (see .gitignore)
 │   ├── raw/                        # downloaded files: mef/, omi/, istat/, ecb/
-│   └── processed/                  # the final merged table
+│   └── processed/                  # comuni_panel.csv, comuni_changes.csv, omi_zones.csv,
+│                                   #   income_mix.csv, mortgage_rates.csv
 ├── notebooks/
-│   ├── 01_explore_mef.ipynb   # exploration of the MEF income data
-│   ├── 02_explore_omi.ipynb   # exploration of the OMI house prices
-│   └── 03_explore_istat.ipynb # ISTAT list and boundaries, code matching, maps, ECB mortgage rates
-├── pages/                          # Streamlit pages (planned)
-├── scripts/                        # pipeline scripts (planned)
+│   ├── 01_explore_mef.ipynb        # exploration of the MEF income data
+│   ├── 02_explore_omi.ipynb        # exploration of the OMI house prices
+│   └── 03_explore_istat.ipynb      # ISTAT list and boundaries, code matching, maps, ECB mortgage rates
+├── scripts/
+│   └── build_dataset.py            # raw data -> data/processed/
+├── tests/                          # pytest tests on small fake files
+├── app.py                          # the Streamlit app, 4 pages: The story, Where can I afford a home?,
+│                                   #   My comune, Method & caveats
 ├── .gitignore
 ├── requirements.txt
 └── README.md
