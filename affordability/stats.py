@@ -54,29 +54,6 @@ def spearman(x, y):
     return {"rho": result.statistic, "p_value": result.pvalue, "n": len(data)}
 
 
-def paired_change_test(before, after):
-    """
-    Did a value change for the same comuni? Wilcoxon signed-rank test.
-
-    Used for "years of wage in 2014 vs 2024, same comuni". It does not assume a
-    normal distribution, which years of wage do not follow (long right tail).
-
-    Parameters
-    ----------
-    before, after : array-like
-        Paired values (same comuni, same order).
-
-    Returns
-    -------
-    dict
-        ``median_before``, ``median_after``, ``median_difference``, ``p_value``, ``n``.
-    """
-    data = pd.DataFrame({"before": before, "after": after}).dropna()
-    result = stats.wilcoxon(data["after"], data["before"])
-    return {"median_before": data["before"].median(), "median_after": data["after"].median(),
-            "median_difference": (data["after"] - data["before"]).median(),
-            "p_value": result.pvalue, "n": len(data)}
-
 
 def group_difference(df, value, group):
     """
