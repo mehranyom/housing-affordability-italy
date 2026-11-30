@@ -398,33 +398,6 @@ def centre_premium(zones, year):
     return table.reset_index()
 
 
-def property_type_coverage(valori):
-    """
-    Count the comuni that have OMI quotes for ordinary homes, low-cost homes, or both.
-
-    Some comuni have only "Abitazioni di tipo economico" and no "Abitazioni civili":
-    they drop out of the analysis, and this count says how many.
-
-    Parameters
-    ----------
-    valori : pandas.DataFrame
-        A raw VALORI table (one semester).
-
-    Returns
-    -------
-    pandas.Series
-        Number of comuni per case: ``"civili and economico"``, ``"only civili"``,
-        ``"only economico"``, ``"neither"``.
-    """
-    types = valori.groupby(CODE_COL)[TYPE_COL].agg(set)
-    civili = types.apply(lambda s: "Abitazioni civili" in s)
-    economico = types.apply(lambda s: "Abitazioni di tipo economico" in s)
-    case = np.select(
-        [civili & economico, civili, economico],
-        ["civili and economico", "only civili", "only economico"],
-        default="neither",
-    )
-    return pd.Series(case).value_counts()
 
 
 # ---------------------------------------------------------------------------
