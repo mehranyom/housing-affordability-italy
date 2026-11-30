@@ -608,7 +608,7 @@ def who_lives_here(code, row):
         st.pyplot(fig)
     richer = (this_year["mean_income"] > row["mean_income"]).mean()
     more_unequal = (this_year["gini"] > row["gini"]).mean()
-    st.caption(f"{richer:.0%} of comuni have a higher average income and {more_unequal:.0%} "
+    st.caption(f"{richer:.1%} of comuni have a higher average income and {more_unequal:.1%} "
                f"are more unequal. Comuni with at least {min_taxpayers:,} taxpayers, {year}.")
 
 
@@ -639,8 +639,8 @@ def page_method():
     if t_before is not None and t_after is not None and not t_change.empty:
         all_zones = (t_after["buy_m2"] / t_before["buy_m2"] - 1) * 100
         sentence = (f" Turin went from {int(t_before['n_zones'])} to {int(t_after['n_zones'])} "
-                    f"zones: {pct(all_zones)} with all zones, "
-                    f"{pct(t_change.iloc[0]['buy_change_pct'])} with the same zones.")
+                    f"zones: {all_zones:+.1f}% with all zones, "
+                    f"{t_change.iloc[0]['buy_change_pct']:+.1f}% with the same zones.")
     st.markdown(f"**Same-zone comparison.** OMI redraws its zones ({redrawn:.0%} of comuni "
                 f"changed their zone list), so a change compares each zone with itself."
                 + sentence)
@@ -669,9 +669,14 @@ def page_method():
         result = stats.spearman(this_year[column], this_year["worker_gap"])
         rows.append({"share of taxpayers who are": name, "Spearman rho": round(result["rho"], 2),
                      "p-value": f"{result['p_value']:.1e}"})
+    if abs(gap - 1) < 0.02:
+        verdict = "employees are about as well off as the average taxpayer"
+    elif gap < 1:
+        verdict = "employees are better off than the average taxpayer"
+    else:
+        verdict = "employees are worse off than the average taxpayer"
     st.markdown(f"**Is housing more or less affordable for employees?** Worker gap = years "
-                f"of wage ÷ years of average income. Median {gap:.2f}: "
-                f"{'employees are slightly better off than the average taxpayer' if gap < 1 else 'employees are worse off than the average taxpayer'}. "
+                f"of wage ÷ years of average income. Median {gap:.2f}: {verdict}. "
                 "Linked to the local economy:")
     st.dataframe(pd.DataFrame(rows), hide_index=True)
 
