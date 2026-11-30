@@ -12,6 +12,7 @@ io_geo      ISTAT list of comuni and boundaries
 io_ecb      ECB mortgage rates and inflation (HICP)
 io_processed  read the final tables made by scripts/build_dataset.py
 cleaning    OMI codes, prices per zone and comune, changes, incomes, merge
+inequality  income types and brackets, Lorenz curve, Gini
 metrics     years of pay, mortgage share, rental yield, real change
 stats       elasticity, Spearman, Wilcoxon, Kruskal-Wallis (scipy)
 plots       the project's charts (matplotlib)
