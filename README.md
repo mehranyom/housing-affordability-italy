@@ -290,7 +290,6 @@ macro-areas; every page follows it.
 | `geopandas` | reading the boundaries and drawing maps |
 | `openpyxl` | reading the ISTAT Excel file |
 | `streamlit` | the interactive web app |
-| `pytest` | the tests in `tests/` |
 | `jupyterlab` | the notebooks |
 
 Exact versions are listed in [`requirements.txt`](requirements.txt).
@@ -322,7 +321,6 @@ Exact versions are listed in [`requirements.txt`](requirements.txt).
 python scripts/build_dataset.py      # download, clean and merge the data
 streamlit run app.py                 # start the web app
 jupyter lab                          # open the notebooks
-python -m pytest                     # run the tests
 ```
 
 ## Project structure
@@ -351,7 +349,6 @@ housing-affordability-italy/
 │   └── 03_explore_istat.ipynb      # ISTAT list and boundaries, code matching, maps, ECB mortgage rates
 ├── scripts/
 │   └── build_dataset.py            # raw data -> data/processed/
-├── tests/                          # pytest tests on small fake files
 ├── app.py                          # the Streamlit app, 4 pages: The story, Where can I afford a home?,
 │                                   #   My comune, Method & caveats
 ├── .gitignore
